@@ -22,7 +22,7 @@
   <section class="panel">
     <nav class="tabs">
       <button class="tab on" data-mode="time" type="button">时间起卦</button>
-      <button class="tab" data-mode="num" type="button">数字起卦</button>
+      <button class="tab" data-mode="num" type="button">报数起卦</button>
       <button class="tab" data-mode="yun" type="button">卦运</button>
     </nav>
 
@@ -33,9 +33,10 @@
     </div>
 
     <div id="panel-num" class="pane hide">
-      <label>第一数 <input type="number" id="num1" value="3" min="1" step="1"></label>
-      <label>第二数 <input type="number" id="num2" value="5" min="1" step="1"></label>
-      <p class="hint">上卦 = 第一数 mod 8，下卦 = 第二数 mod 8，动爻 = 两数之和 mod 6（余 0 作 8 / 6）。</p>
+      <label>所报之数 <input type="number" id="num1" value="7" min="1" max="1000" step="1"></label>
+      <label>起卦时刻 <input type="datetime-local" id="num-time"></label>
+      <button class="ghost" id="btn-now2" type="button">现在</button>
+      <p class="hint">默念所想后报一个 1000 以内的数（原版玩法）：上卦 = (年 + 月 + 日 + 所报数) mod 8，下卦 = (年 + 月 + 日 + 时) mod 8，动爻 = (年 + 月 + 日 + 时) mod 6。</p>
     </div>
 
     <div id="panel-yun" class="pane hide">

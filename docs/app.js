@@ -252,7 +252,7 @@
   }
 
   /* ---------------- 起卦 ---------------- */
-  function castTime(dt) {
+  function castTime(dt, extra) {
     var sy = dt.getFullYear(), sm = dt.getMonth() + 1, sd = dt.getDate(), hour = dt.getHours();
     var switched = false;
     if (hour >= 23) {
@@ -267,11 +267,12 @@
     var shi = shichenOf(hour);
     var sumYmd = nianZhi + lm + ld;
     var total = sumYmd + shi;
-    var shang = sumYmd % 8 || 8;
+    var shang = (sumYmd + (extra || 0)) % 8 || 8;
     var xia = total % 8 || 8;
     var dong = total % 6 || 6;
     var g = makeGua(shang, xia, dong);
-    g.mode = 'time';
+    g.mode = extra ? 'shu' : 'time';
+    g.shu = extra || 0;
     g.dt = dt;
     g.switched = switched;
     g.lunar_year = ly; g.lunar_month = lm; g.lunar_day = ld; g.is_leap = isLeap;
@@ -280,6 +281,9 @@
     return g;
   }
 
+  function castShu(n, dt) {
+    return castTime(dt, n);
+  }
   function castNumbers(n1, n2, now) {
     now = now || new Date();
     var shang = numToGua(n1), xia = numToGua(n2);
@@ -343,16 +347,16 @@
     var out = [];
     if (g.mode === 'yun') return renderYunText(g);
 
-    var title = g.mode === 'time' ? '时间起卦' : '数字起卦';
+    var title = g.mode === 'time' ? '时间起卦' : (g.mode === 'shu' ? '报数起卦' : '数字起卦');
     out.push('================ 梅花易数 · ' + title + ' ================');
-    if (g.mode === 'time') {
+    if (g.mode === 'time' || g.mode === 'shu') {
       var dt = g.dt;
       out.push('公历：' + dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()) + ' '
         + pad2(dt.getHours()) + ':' + pad2(dt.getMinutes()) + ':' + pad2(dt.getSeconds()));
       out.push('农历：' + D.TIAN_GAN[(g.lunar_year - 4) % 10] + D.DI_ZHI[(g.lunar_year - 4) % 12] + '年 '
         + (g.is_leap ? '闰' : '') + D.YUE_MING[g.lunar_month - 1] + D.RI_MING[g.lunar_day - 1] + ' '
         + D.DI_ZHI[g.shi - 1] + '时' + (g.switched ? '（子时换日）' : ''));
-      out.push('起卦数：年 ' + g.nian_zhi + '，月 ' + g.lunar_month + '，日 ' + g.lunar_day + '，时 ' + g.shi);
+      out.push('起卦数：年 ' + g.nian_zhi + '，月 ' + g.lunar_month + '，日 ' + g.lunar_day + '，时 ' + g.shi + (g.shu ? '，报数 ' + g.shu : ''));
     } else {
       out.push('起卦数：第一数 ' + g.n1 + '，第二数 ' + g.n2);
     }
@@ -517,7 +521,7 @@
     var powerText = power === 2 ? '强' : (power === 1 ? '中' : '弱');
 
     var meta = '';
-    if (g.mode === 'time') {
+    if (g.mode === 'time' || g.mode === 'shu') {
       var dt = g.dt;
       meta = '<div class="meta">'
         + '<span>公历 ' + dt.getFullYear() + '-' + pad2(dt.getMonth() + 1) + '-' + pad2(dt.getDate()) + ' '
@@ -525,7 +529,7 @@
         + '<span>农历 ' + D.TIAN_GAN[(g.lunar_year - 4) % 10] + D.DI_ZHI[(g.lunar_year - 4) % 12] + '年 '
         + (g.is_leap ? '闰' : '') + D.YUE_MING[g.lunar_month - 1] + D.RI_MING[g.lunar_day - 1] + ' '
         + D.DI_ZHI[g.shi - 1] + '时' + (g.switched ? '（子时换日）' : '') + '</span>'
-        + '<span>起卦数 年 ' + g.nian_zhi + ' · 月 ' + g.lunar_month + ' · 日 ' + g.lunar_day + ' · 时 ' + g.shi + '</span>'
+        + '<span>起卦数 年 ' + g.nian_zhi + ' · 月 ' + g.lunar_month + ' · 日 ' + g.lunar_day + ' · 时 ' + g.shi + (g.shu ? ' · 报数 ' + g.shu : '') + '</span>'
         + '</div>';
     } else {
       meta = '<div class="meta"><span>数字起卦 ' + g.n1 + ' / ' + g.n2 + '</span>'
@@ -666,6 +670,9 @@
     yunInput.value = nowLocalValue();
     document.getElementById('btn-now').addEventListener('click', function () { timeInput.value = nowLocalValue(); });
     document.getElementById('btn-yun-now').addEventListener('click', function () { yunInput.value = nowLocalValue(); });
+    var numTime = document.getElementById('num-time');
+    numTime.value = nowLocalValue();
+    document.getElementById('btn-now2').addEventListener('click', function () { numTime.value = nowLocalValue(); });
 
     btn.addEventListener('click', function () {
       try {
@@ -676,9 +683,8 @@
           g = castTime(new Date(v));
         } else if (state.mode === 'num') {
           var n1 = parseInt(document.getElementById('num1').value, 10);
-          var n2 = parseInt(document.getElementById('num2').value, 10);
-          if (isNaN(n1) || isNaN(n2)) { alert('请输入两个整数'); return; }
-          g = castNumbers(n1, n2, new Date());
+          if (isNaN(n1)) { alert('请输入一个整数'); return; }
+          g = castShu(n1, new Date(numTime.value || nowLocalValue()));
         } else {
           var vy = yunInput.value;
           if (!vy) { alert('请选择时间'); return; }
@@ -716,15 +722,14 @@
       var q = new URLSearchParams(location.search);
       var m = q.get('mode');
       if (m === 'num' || m === 'time' || m === 'yun') setMode(m);
-      if (q.get('t')) { timeInput.value = q.get('t'); yunInput.value = q.get('t'); }
+      if (q.get('t')) { timeInput.value = q.get('t'); yunInput.value = q.get('t'); numTime.value = q.get('t'); }
       if (q.get('a') !== null) document.getElementById('num1').value = q.get('a');
-      if (q.get('b') !== null) document.getElementById('num2').value = q.get('b');
       if (m || q.get('auto') === '1') btn.click();
     } catch (e) { /* 老浏览器忽略 */ }
   }
 
   var API = {
-    castTime: castTime, castNumbers: castNumbers, castYun: castYun,
+    castTime: castTime, castShu: castShu, castNumbers: castNumbers, castYun: castYun,
     renderText: renderText, renderResult: renderResult,
     data: D
   };
