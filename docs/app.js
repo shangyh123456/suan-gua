@@ -531,6 +531,12 @@
         + D.DI_ZHI[g.shi - 1] + '时' + (g.switched ? '（子时换日）' : '') + '</span>'
         + '<span>起卦数 年 ' + g.nian_zhi + ' · 月 ' + g.lunar_month + ' · 日 ' + g.lunar_day + ' · 时 ' + g.shi + (g.shu ? ' · 报数 ' + g.shu : '') + '</span>'
         + '</div>';
+    } else if (g.mode === 'coin') {
+      meta = '<div class="meta"><span>掷钱起卦 · 单动爻</span>'
+        + '<span>农历 ' + D.TIAN_GAN[(g.lunar_year - 4) % 10] + D.DI_ZHI[(g.lunar_year - 4) % 12] + '年 '
+        + (g.is_leap ? '闰' : '') + D.YUE_MING[g.lunar_month - 1] + D.RI_MING[g.lunar_day - 1] + ' '
+        + D.DI_ZHI[g.shi - 1] + '时</span>'
+        + '<span>起卦数 年 ' + g.nian_zhi + ' · 月 ' + g.lunar_month + ' · 日 ' + g.lunar_day + ' · 时 ' + g.shi + '</span></div>';
     } else {
       meta = '<div class="meta"><span>数字起卦 ' + g.n1 + ' / ' + g.n2 + '</span>'
         + '<span>上卦 ' + g.shang + ' · 下卦 ' + g.xia + ' · 动爻 ' + g.dong + '</span></div>';
@@ -640,6 +646,132 @@
     return html;
   }
 
+  /* ---------------- 掷钱（金钱卦） ---------------- */
+  var COIN_NAMES = { 6: '老阴·动', 7: '少阳', 8: '少阴', 9: '老阳·动' };
+
+  function coinTri(bits) { return 8 - bits; }
+  function coinsForValue(v) {
+    var n = v - 6, a = [];
+    for (var i = 0; i < 3; i++) a.push(i < n ? 1 : 0);
+    return a;
+  }
+
+  function coinToGua(lines) {
+    var b = lines.map(function (l) { return l.value % 2 === 1 ? 1 : 0; });
+    var nb = b.slice(), moving = [];
+    lines.forEach(function (l, i) {
+      if (l.value === 6 || l.value === 9) { nb[i] = 1 - nb[i]; moving.push(i + 1); }
+    });
+    return {
+      b: b, nb: nb, moving: moving,
+      shang: coinTri((b[3] << 2) | (b[4] << 1) | b[5]),
+      xia: coinTri((b[0] << 2) | (b[1] << 1) | b[2]),
+      hu_shang: coinTri((b[2] << 2) | (b[3] << 1) | b[4]),
+      hu_xia: coinTri((b[1] << 2) | (b[2] << 1) | b[3]),
+      bian_shang: coinTri((nb[3] << 2) | (nb[4] << 1) | nb[5]),
+      bian_xia: coinTri((nb[0] << 2) | (nb[1] << 1) | nb[2])
+    };
+  }
+
+  function hexFromBits(b, moving) {
+    var html = '<div class="hex">';
+    for (var i = 5; i >= 0; i--) {
+      var mv = moving && moving.indexOf(i + 1) >= 0;
+      html += '<div class="hexline' + (mv ? ' moving' : '') + '">';
+      html += b[i] ? '<span class="bar"></span>' : '<span class="bar"></span><span class="bar"></span>';
+      if (mv) html += '<em class="dot"></em>';
+      html += '</div>';
+    }
+    return html + '</div>';
+  }
+
+  function coinGuaObject(lines) {
+    var r = coinToGua(lines);
+    var now = new Date();
+    var base = castTime(now);
+    var g = makeGua(r.shang, r.xia, r.moving[0]);
+    g.mode = 'coin';
+    g.dt = now;
+    g.lunar_year = base.lunar_year;
+    g.lunar_month = base.lunar_month;
+    g.lunar_day = base.lunar_day;
+    g.is_leap = base.is_leap;
+    g.shi = base.shi;
+    g.nian_zhi = base.nian_zhi;
+    Object.assign(g, buildShiling(now.getFullYear(), now.getMonth() + 1, now.getDate(), base.lunar_month));
+    return g;
+  }
+
+  function renderCoinText(lines) {
+    var r = coinToGua(lines);
+    var idx = D.GUA64_INDEX[r.shang - 1][r.xia - 1];
+    var hu = D.GUA64_INDEX[r.hu_shang - 1][r.hu_xia - 1];
+    var bian = D.GUA64_INDEX[r.bian_shang - 1][r.bian_xia - 1];
+    var out = [];
+    out.push('================ 梅花易数 · 掷钱起卦 ================');
+    out.push('六爻（自下而上）：' + lines.map(function (l) { return l.value; }).join(' '));
+    out.push('本卦：' + D.GUA64_NAME[idx - 1]);
+    out.push('互卦：' + D.GUA64_NAME[hu - 1]);
+    out.push('变卦：' + D.GUA64_NAME[bian - 1]);
+    if (r.moving.length) {
+      r.moving.forEach(function (pos) {
+        out.push('动爻 ' + pos + '：' + D.YAO_MING[pos - 1][r.b[pos - 1]] + '：' + D.YAO_CI[idx - 1][pos - 1]);
+      });
+    } else {
+      out.push('六爻皆静，以本卦卦辞断。');
+    }
+    out.push('====================================================');
+    return out.join('\n');
+  }
+
+  function renderCoin(lines) {
+    if (!lines || lines.length !== 6) {
+      return '<div class="error">还没掷满六次（当前 ' + (lines ? lines.length : 0) + '/6）。</div>';
+    }
+    var r = coinToGua(lines);
+    var idx = D.GUA64_INDEX[r.shang - 1][r.xia - 1];
+    var hu = D.GUA64_INDEX[r.hu_shang - 1][r.hu_xia - 1];
+    var bian = D.GUA64_INDEX[r.bian_shang - 1][r.bian_xia - 1];
+
+    if (r.moving.length === 1) return renderResult(coinGuaObject(lines));
+
+    var yaoNames = r.moving.map(function (pos) { return D.YAO_MING[pos - 1][r.b[pos - 1]]; }).join('、');
+    var html = '<div class="result-head"><h2>' + esc(D.GUA64_NAME[idx - 1]) + '</h2>'
+      + '<span class="badge">' + (r.moving.length ? '动爻 ' + esc(yaoNames) : '六爻皆静') + '</span></div>';
+    html += '<div class="meta"><span>掷钱起卦 · 三枚铜钱六次</span>'
+      + '<span>六爻 ' + lines.map(function (l) { return l.value; }).join(' · ') + '</span></div>';
+
+    html += '<div class="cards">';
+    html += '<article class="card primary"><div class="card-top"><span class="tag">本卦</span><h3>'
+      + esc(D.GUA64_NAME[idx - 1]) + '</h3></div>' + hexFromBits(r.b, r.moving)
+      + '<p class="ci">' + esc(D.GUA_CI[idx - 1]) + '</p>'
+      + '<p class="small"><b>大象</b>' + esc(D.GUA_XIANG[idx - 1]) + '</p>'
+      + '<p class="small"><b>彖辞</b>' + esc(D.GUA_TUAN[idx - 1]) + '</p></article>';
+
+    html += '<article class="card"><div class="card-top"><span class="tag">互卦</span><h3>'
+      + esc(D.GUA64_NAME[hu - 1]) + '</h3></div>' + hexFromBits(r.b, []) + '</article>';
+
+    html += '<article class="card"><div class="card-top"><span class="tag">变卦</span><h3>'
+      + esc(D.GUA64_NAME[bian - 1]) + '</h3></div>' + hexFromBits(r.nb, [])
+      + '<p class="ci">' + esc(D.GUA_CI[bian - 1]) + '</p>'
+      + '<p class="small"><b>大象</b>' + esc(D.GUA_XIANG[bian - 1]) + '</p></article>';
+    html += '</div>';
+
+    if (r.moving.length > 1) {
+      html += '<div class="box"><h4>动爻爻辞</h4>';
+      r.moving.forEach(function (pos) {
+        html += '<div class="yao-row"><span class="yao-pos">第' + pos + '爻</span>'
+          + '<span class="yao-name">' + esc(D.YAO_MING[pos - 1][r.b[pos - 1]]) + '</span>'
+          + '<span class="yao-text">' + esc(D.YAO_CI[idx - 1][pos - 1]) + '</span></div>';
+        html += '<p class="small"><b>小象</b>' + esc(D.YAO_XIANG[idx - 1][pos - 1]) + '</p>';
+      });
+      html += '</div>';
+    } else {
+      html += '<div class="box"><h4>六爻皆静</h4><p class="small">无动爻，以本卦卦辞、大象断之。</p></div>';
+    }
+    html += '<p class="small" style="margin-top:12px">多动爻按传统以卦象、卦辞与各动爻爻辞参断；单动爻时自动给出体用五行、卦气旺衰等梅花断法。</p>';
+    return html;
+  }
   /* ---------------- 浏览器 UI ---------------- */
   function initUI() {
     var state = { mode: 'time' };
@@ -647,7 +779,8 @@
     var panels = {
       time: document.getElementById('panel-time'),
       num: document.getElementById('panel-num'),
-      yun: document.getElementById('panel-yun')
+      yun: document.getElementById('panel-yun'),
+      coin: document.getElementById('panel-coin')
     };
     var result = document.getElementById('result');
     var btn = document.getElementById('cast');
@@ -656,6 +789,7 @@
       state.mode = mode;
       tabs.forEach(function (t) { t.classList.toggle('on', t.dataset.mode === mode); });
       Object.keys(panels).forEach(function (k) { panels[k].classList.toggle('hide', k !== mode); });
+      btn.style.display = mode === 'coin' ? 'none' : '';
     }
     tabs.forEach(function (t) { t.addEventListener('click', function () { setMode(t.dataset.mode); }); });
 
@@ -674,7 +808,76 @@
     numTime.value = nowLocalValue();
     document.getElementById('btn-now2').addEventListener('click', function () { numTime.value = nowLocalValue(); });
 
+    // 掷钱
+    var coinLines = [];
+    var coinsEl = document.getElementById('coins');
+    var coinValEl = document.getElementById('coin-val');
+    var slotsEl = document.getElementById('coin-slots');
+    function drawCoinBoard(last) {
+      var i;
+      coinsEl.innerHTML = '';
+      for (i = 0; i < 3; i++) {
+        var c = document.createElement('span');
+        c.className = 'coin';
+        if (last) { c.classList.add(last.coins[i] ? 'front' : 'back'); c.textContent = last.coins[i] ? '正' : '反'; }
+        else c.textContent = '—';
+        coinsEl.appendChild(c);
+      }
+      coinValEl.textContent = last ? (last.value + ' · ' + COIN_NAMES[last.value]) : '';
+      slotsEl.innerHTML = '';
+      for (i = 5; i >= 0; i--) {
+        var li = document.createElement('li');
+        if (coinLines[i]) {
+          var v = coinLines[i].value;
+          li.innerHTML = '<b>第' + (i + 1) + '爻</b>' + v + ' ' + COIN_NAMES[v]
+            + ((v === 6 || v === 9) ? ' <span class="mv">动</span>' : '');
+        } else {
+          li.innerHTML = '<b>第' + (i + 1) + '爻</b><span style="color:#b9ad97">未投</span>';
+        }
+        slotsEl.appendChild(li);
+      }
+    }
+    function tossRound() {
+      var coins = [], sum = 0;
+      for (var i = 0; i < 3; i++) {
+        var front = Math.random() < 0.5 ? 1 : 0;
+        coins.push(front);
+        sum += front ? 3 : 2;
+      }
+      return { coins: coins, value: sum };
+    }
+    function showCoinResult() {
+      result.innerHTML = renderCoin(coinLines);
+      result.dataset.text = renderCoinText(coinLines);
+      result.classList.add('show');
+      result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function tossOne() {
+      if (coinLines.length >= 6) return;
+      var t = tossRound();
+      coinLines.push(t);
+      drawCoinBoard(t);
+      if (coinLines.length === 6) showCoinResult();
+    }
+    function tossAll() {
+      while (coinLines.length < 6) coinLines.push(tossRound());
+      drawCoinBoard(coinLines[5]);
+      showCoinResult();
+    }
+    function resetCoin() {
+      coinLines = [];
+      drawCoinBoard(null);
+      result.innerHTML = '';
+      result.dataset.text = '';
+      result.classList.remove('show');
+    }
+    document.getElementById('coin-toss').addEventListener('click', tossOne);
+    document.getElementById('coin-all').addEventListener('click', tossAll);
+    document.getElementById('coin-reset').addEventListener('click', resetCoin);
+    drawCoinBoard(null);
+
     btn.addEventListener('click', function () {
+      if (state.mode === 'coin') { tossAll(); return; }
       try {
         var g = null;
         if (state.mode === 'time') {
@@ -721,7 +924,17 @@
     try {
       var q = new URLSearchParams(location.search);
       var m = q.get('mode');
-      if (m === 'num' || m === 'time' || m === 'yun') setMode(m);
+      if (q.get('lines')) {
+        var vals = q.get('lines').split(',').map(function (x) { return parseInt(x, 10); });
+        if (vals.length === 6 && vals.every(function (v) { return v >= 6 && v <= 9; })) {
+          coinLines = vals.map(function (v) { return { coins: coinsForValue(v), value: v }; });
+          setMode('coin');
+          drawCoinBoard(coinLines[5]);
+          showCoinResult();
+          return;
+        }
+      }
+      if (m === 'num' || m === 'time' || m === 'yun' || m === 'coin') setMode(m);
       if (q.get('t')) { timeInput.value = q.get('t'); yunInput.value = q.get('t'); numTime.value = q.get('t'); }
       if (q.get('a') !== null) document.getElementById('num1').value = q.get('a');
       if (m || q.get('auto') === '1') btn.click();
@@ -730,6 +943,7 @@
 
   var API = {
     castTime: castTime, castShu: castShu, castNumbers: castNumbers, castYun: castYun,
+    coinToGua: coinToGua, renderCoin: renderCoin, renderCoinText: renderCoinText,
     renderText: renderText, renderResult: renderResult,
     data: D
   };
