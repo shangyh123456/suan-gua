@@ -710,6 +710,17 @@
     });
 
     setMode('time');
+
+    // 支持深链：?mode=num&a=3&b=5 / ?mode=yun&t=2026-12-22T12:00 / ?mode=time&t=...&auto=1
+    try {
+      var q = new URLSearchParams(location.search);
+      var m = q.get('mode');
+      if (m === 'num' || m === 'time' || m === 'yun') setMode(m);
+      if (q.get('t')) { timeInput.value = q.get('t'); yunInput.value = q.get('t'); }
+      if (q.get('a') !== null) document.getElementById('num1').value = q.get('a');
+      if (q.get('b') !== null) document.getElementById('num2').value = q.get('b');
+      if (m || q.get('auto') === '1') btn.click();
+    } catch (e) { /* 老浏览器忽略 */ }
   }
 
   var API = {

@@ -11,6 +11,8 @@
 
 * { box-sizing: border-box; }
 
+.hide { display: none !important; }
+
 html, body {
   margin: 0;
   padding: 0;
@@ -242,6 +244,8 @@ button {
   margin: 0;
   font-size: 20px;
   letter-spacing: 1px;
+  color: var(--ink);
+  font-weight: 700;
 }
 .tag {
   font-size: 12px;
@@ -257,9 +261,11 @@ button {
 .hex {
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 6px 12px;
-  margin: 2px 0 8px;
+  gap: 6px;
+  width: 128px;
+  max-width: 100%;
+  padding: 8px 0 10px;
+  margin: 4px 0 10px;
 }
 .hexline {
   display: flex;
