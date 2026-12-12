@@ -788,8 +788,11 @@
     function setMode(mode) {
       state.mode = mode;
       tabs.forEach(function (t) { t.classList.toggle('on', t.dataset.mode === mode); });
-      Object.keys(panels).forEach(function (k) { panels[k].classList.toggle('hide', k !== mode); });
-      btn.style.display = mode === 'coin' ? 'none' : '';
+      Object.keys(panels).forEach(function (k) {
+        if (!panels[k]) return;
+        panels[k].classList.toggle('hide', k !== mode);
+      });
+      if (btn) btn.style.display = mode === 'coin' ? 'none' : '';
     }
     tabs.forEach(function (t) { t.addEventListener('click', function () { setMode(t.dataset.mode); }); });
 
