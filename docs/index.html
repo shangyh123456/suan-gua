@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>梅花易数 · 算卦</title>
+<meta name="description" content="梅花易数在线起卦：时间起卦、数字起卦、卦运（十二辟卦 + 卦气值日），输出本卦互卦变卦、体用五行、经文与旺衰旬空。">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="site-head">
+    <div class="seal">易</div>
+    <div>
+      <h1>梅花易数 · 算卦</h1>
+      <p class="sub">时间起卦 / 数字起卦 / 卦运 · 体用五行 · 经文 · 旺衰旬空</p>
+    </div>
+    <a class="gh" href="https://github.com/shangyh123456/suan-gua" target="_blank" rel="noopener">GitHub ↗</a>
+  </header>
+
+  <section class="panel">
+    <nav class="tabs">
+      <button class="tab on" data-mode="time" type="button">时间起卦</button>
+      <button class="tab" data-mode="num" type="button">数字起卦</button>
+      <button class="tab" data-mode="yun" type="button">卦运</button>
+    </nav>
+
+    <div id="panel-time" class="pane">
+      <label>起卦时刻 <input type="datetime-local" id="time-input"></label>
+      <button class="ghost" id="btn-now" type="button">现在</button>
+      <p class="hint">23:00 起按次日（子时换日）计算；农历换算支持 1901-02-19 ~ 2100-12-31。</p>
+    </div>
+
+    <div id="panel-num" class="pane hide">
+      <label>第一数 <input type="number" id="num1" value="3" min="1" step="1"></label>
+      <label>第二数 <input type="number" id="num2" value="5" min="1" step="1"></label>
+      <p class="hint">上卦 = 第一数 mod 8，下卦 = 第二数 mod 8，动爻 = 两数之和 mod 6（余 0 作 8 / 6）。</p>
+    </div>
+
+    <div id="panel-yun" class="pane hide">
+      <label>查看时刻 <input type="datetime-local" id="yun-input"></label>
+      <button class="ghost" id="btn-yun-now" type="button">现在</button>
+      <p class="hint">按月建取当值辟卦（十二消息卦），并给出本月卦气与卦气值日。</p>
+    </div>
+
+    <div class="actions">
+      <button id="cast" class="primary" type="button">起 卦</button>
+      <button id="copy-text" class="ghost" type="button">复制文本</button>
+    </div>
+  </section>
+
+  <section id="result" class="result"></section>
+
+  <footer class="site-foot">
+    <p>经文（卦辞 / 大象 / 彖辞 / 爻辞 / 小象）取自公开电子本，未作全文校勘；农历换算内置 1901–2100 数据表；卦气值日据《易汉学·六日七分图》，冬至由太阳视黄经计算（简化公式，日期准确）。</p>
+    <p>断卦以体用生克为主，日辰、旬空、月破属纳甲参考层。本页仅供传统文化研究与娱乐，不构成任何决策依据。</p>
+    <p><a href="https://github.com/shangyh123456/suan-gua" target="_blank" rel="noopener">源码与命令行版本</a> · MIT 以外未定许可</p>
+  </footer>
+
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
