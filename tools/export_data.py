@@ -30,7 +30,7 @@ data["WU_XING_INDEX"] = {str(k): v for k, v in sg.WU_XING_INDEX.items()}
 
 js = (
     "/* 由 tools/export_data.py 从 suangua.py 自动导出，请勿手改 */\n"
-    "const SUANGUA_DATA = "
+    "var SUANGUA_DATA = "
     + json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     + ";\n"
     "if (typeof module !== 'undefined' && module.exports) { module.exports = SUANGUA_DATA; }\n"

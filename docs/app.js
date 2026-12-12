@@ -6,7 +6,7 @@
 (function (global) {
   'use strict';
 
-  var D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : global.SUANGUA_DATA;
+  var D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : (typeof SUANGUA_DATA !== 'undefined' ? SUANGUA_DATA : global.SUANGUA_DATA);
   var LUNAR_FIRST = 1901, LUNAR_LAST = 2100;
 
   /* ---------------- 公历 / 农历 ---------------- */
